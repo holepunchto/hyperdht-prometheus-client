@@ -14,7 +14,7 @@ See [./example](./example)
 
 ## Architecture
 
-A Hyper DHT Prom Client exposes a DHT server, and registers it with the scraper on startup. It then regularly reregisters itself. A shared secret is used for authentication.
+A HyperDHT Prom Client exposes a DHT server, and registers it with the scraper on startup. It then regularly reregisters itself. A shared secret is used for authentication.
 
 Registering entails mapping the metrics server's public key to an alias. The alias should uniquely identify the client to the scraper.
 
