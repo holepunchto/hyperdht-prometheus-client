@@ -1,11 +1,11 @@
-# hyper-dht-prom-client
+# hyperdht-prometheus-client
 
 Expose Prometheus metrics over a [hyperdht](https://github.com/holepunchto/hyperdht) server.
 
 ## Install
 
 ```
-npm i hyper-dht-prom-client
+npm i hyperdht-prometheus-client
 ```
 
 ## Usage
@@ -14,7 +14,7 @@ See [./example](./example)
 
 ## Architecture
 
-A Hyper DHT Prom Client exposes a DHT server, and registers it with the scraper on startup. It then regularly reregisters itself. A shared secret is used for authentication.
+A HyperDHT Prometheus Client exposes a DHT server, and registers it with the scraper on startup. It then regularly reregisters itself. A shared secret is used for authentication.
 
 Registering entails mapping the metrics server's public key to an alias. The alias should uniquely identify the client to the scraper.
 
@@ -26,28 +26,28 @@ Once the alias is registered, the scraper opens a connection to the client's met
 
 Scraper connections are kept open, since scrape requests are frequent. Whenever the connection is lost, regular attempts are made to re-open the connection (leveraging the hyperswarm reconnect logic).
 
-The DHT-prom client either returns its metrics, or an error message.
+The HyperDHT Prometheus client either returns its metrics, or an error message.
 
 Currently, each client only supports getting scraped by one scraper, but it would be straightforward to extend this to multiple scrapers.
 
-## DHT Prom Client API
+## HyperDHT Prometheus Client API
 
 #### `const dhtPromClient = new DhtPromClient(dht, promClient|getMetrics, scraperPublicKey, alias, scraperSecret, service, opts)`
 
-Create a new DHT Prom client.
+Create a new HyperDHT Prometheus client.
 
-- `dht` is a [HyperDHT](https://github.com/holepunchto/hyperdht) instance. Its lifecycle is managed by the DHT Prom Client.
+- `dht` is a [HyperDHT](https://github.com/holepunchto/hyperdht) instance. Its lifecycle is managed by the HyperDHT Prometheus Client.
 - `promClient|getMetrics` is either a [bare-prom-client](https://github.com/holepunchto/bare-prom-client) instance, or a function which returns metrics in Prometheus format.
-- `scraperPublicKey` is the public key of the [hyper-dht-prometheus](https://github.com/holepunchto/hyper-dht-prometheus) instance which will scrape us, in any format (hex, z32 or binary)
+- `scraperPublicKey` is the public key of the [hyperdht-prometheus-bridge](https://github.com/holepunchto/hyperdht-prometheus-bridge) instance which will scrape us, in any format (hex, z32 or binary)
 - `alias` is the alias we wish to register with the scraper. Each alias should be unique for that scraper (the previous entry gets overwritten)
 - `scraperSecret` is the secret with which we prove our right to register our alias with the scraper. It is a 32-byte buffer (or equivalent hex/z32 string)
 - `service` is the name of the service of which we are an instance (useful for grouping processes in a Prometheus dashboard)
 
 `opts` include:
 
-- `registerIntervalMs`: how frequently you wish to re-register yourself with the scraper (in ms). It should be less than the `entryExpiryMs` option of DHT Prometheus. Defaults to 1 hour.
+- `registerIntervalMs`: how frequently you wish to re-register yourself with the scraper (in ms). It should be less than the `entryExpiryMs` option of HyperDHT Prometheus Bridge. Defaults to 1 hour.
 - `hostname`: the hostname where you run. Defaults to `os.hostname()`. Useful for filtering processes in a Prometheus dashboard.
-- `protomuxRpcClient`: a [Protomux-RPC-client](https://github.com/holepunchto/protomux-rpc-client) instance. Creates a new one by default. Its lifecycle is managed by the DHT Prom Client.
+- `protomuxRpcClient`: a [Protomux-RPC-client](https://github.com/holepunchto/protomux-rpc-client) instance. Creates a new one by default. Its lifecycle is managed by the HyperDHT Prometheus Client.
 
 #### `dhtPromClient.publicKey`
 
@@ -122,7 +122,7 @@ Emitted whenever someone other than the scraper tries to open a connection to th
 Create a new scraper.
 
 - `swarm` is a hyperswarm instance. Its lifetime is NOT managed by the scraper.
-- `promClientPubKey` is the public key of a metrics server exposed by a DHT Prom Client
+- `promClientPubKey` is the public key of a metrics server exposed by a HyperDHT Prometheus Client
 - `opts` include `requestTimeoutMs`: the amount of ms before a request times out (default 5000)
 
 #### `const result = scraper.requestMetrics(opts)`
