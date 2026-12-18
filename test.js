@@ -204,6 +204,36 @@ test('client regularly re-registers itself', async (t) => {
   await dhtPromClient.ready()
 })
 
+test('client retries a failed registration, then renews after success', async (t) => {
+  t.plan(4)
+
+  const { dhtPromClient } = await setup(t, { registerIntervalMs: 100, registerRetryMinMs: 20 })
+
+  // Fail twice, then succeed
+  let nrCalls = 0
+  dhtPromClient.aliasClient.registerAlias = () => {
+    if (++nrCalls <= 2) return Promise.reject(new Error('Simulated register failure'))
+    return Promise.resolve(true)
+  }
+
+  let nrErrors = 0
+  dhtPromClient.on('register-alias-error', () => {
+    nrErrors++
+    if (nrErrors === 1) t.pass('failure on initial attempt')
+    else if (nrErrors === 2) t.pass('failure on retry')
+    else t.fail('unexpected failure')
+  })
+
+  let nrSuccesses = 0
+  dhtPromClient.on('register-alias-success', () => {
+    nrSuccesses++
+    if (nrSuccesses === 1) t.pass('success after retry')
+    else if (nrSuccesses === 2) t.pass('success after refresh')
+  })
+
+  await dhtPromClient.ready()
+})
+
 test('Error handling when getting metrics throws', async (t) => {
   t.plan(5)
   const { dhtPromClient, scraperProtomuxRpcClient } = await setup(t)
