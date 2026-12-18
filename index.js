@@ -24,6 +24,7 @@ class DhtPromClient extends ReadyResource {
     {
       keyPair,
       registerIntervalMs = 1000 * 60 * 60,
+      registerRetryMinMs = 1000 * 10,
       hostname = os.hostname(),
       protomuxRpcClient = null
     } = {}
@@ -65,11 +66,29 @@ class DhtPromClient extends ReadyResource {
     )
 
     this.registerIntervalMs = registerIntervalMs
-    this._registerInterval = null
+    this.registerRetryMinMs = registerRetryMinMs
+    this._registerTimeout = null
   }
 
   get publicKey() {
     return this.serverKeyPair.publicKey
+  }
+
+  async _registerLoop() {
+    let delay = Math.min(this.registerRetryMinMs, this.registerIntervalMs)
+
+    while (!(await this._tryRegisterAlias())) {
+      if (this.closing) return
+
+      await new Promise((resolve) => {
+        this._registerTimeout = setTimeout(resolve, delay)
+      })
+
+      delay = Math.min(delay * 2, this.registerIntervalMs)
+    }
+
+    if (this.closing) return
+    this._registerTimeout = setTimeout(this._registerLoop.bind(this), this.registerIntervalMs)
   }
 
   // Never throws
@@ -82,22 +101,23 @@ class DhtPromClient extends ReadyResource {
         this.service
       )
       this.emit('register-alias-success', { updated })
+      return true
     } catch (e) {
       // Occasonal errors are expected (unreachable etc)
       safetyCatch(e)
       this.emit('register-alias-error', e)
+      return false
     }
   }
 
   async _open() {
     await this.server.listen(this.serverKeyPair)
 
-    this._registerInterval = setInterval(this._tryRegisterAlias.bind(this), this.registerIntervalMs)
-    this._tryRegisterAlias() // Never throws
+    this._registerLoop() // Never throws
   }
 
   async _close() {
-    if (this._registerInterval) clearInterval(this._registerInterval)
+    clearTimeout(this._registerTimeout)
     await this.protomuxRpcClient.close()
     await this.dht.destroy()
   }
